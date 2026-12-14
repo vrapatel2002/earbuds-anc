@@ -45,19 +45,41 @@ class ReelScrollService : AccessibilityService() {
     private var lastPhoneKey = 0L
     private var session: MediaSession? = null
 
+    private var seen = -1          // last media volume we were told about
+    private var restoring = false
+
+    // Putting the volume back in the same instant the buds changed it did not reach the buds
+    // (the phone showed the old level, the buds stayed louder/quieter). So wait until the dial
+    // has been still for a moment, then set it once.
+    private val restore = Runnable {
+        if (!scroll || base < 0) return@Runnable
+        val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        AppLog.d("reel vol restore $now -> $base")
+        if (now != base) {
+            restoring = true
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, base, 0) // back to the held level, never above it
+        }
+    }
+
     private val volume = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (!scroll || i.getIntExtra(EXTRA_STREAM, -1) != AudioManager.STREAM_MUSIC) return
             val now = i.getIntExtra(EXTRA_VALUE, -1)
-            if (now < 0 || base < 0 || now == base) return
+            if (now < 0 || base < 0 || now == seen) return
+            val before = seen
+            seen = now
+            if (restoring && now == base) { restoring = false; return } // our own restore
             // Phone buttons or a dragged slider are a real volume change: follow it.
-            if (SystemClock.uptimeMillis() - lastPhoneKey < 400 || kotlin.math.abs(now - base) > 3) {
+            if (SystemClock.uptimeMillis() - lastPhoneKey < 400 || kotlin.math.abs(now - before) > 3) {
+                AppLog.d("reel vol real change $before -> $now")
                 base = now
+                main.removeCallbacks(restore)
                 return
             }
-            // A dial click. Back to the held level (never louder than it was), then scroll.
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, base, 0)
-            swipe(next = now > base)
+            AppLog.d("reel vol dial $before -> $now (held $base)")
+            swipe(next = now > before)
+            main.removeCallbacks(restore)
+            main.postDelayed(restore, RESTORE_MS)
         }
     }
 
@@ -67,8 +89,11 @@ class ReelScrollService : AccessibilityService() {
         active.value = on
         if (on) {
             base = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            seen = base
+            restoring = false
             grabKeys()
         } else {
+            main.removeCallbacks(restore)
             releaseKeys()
         }
         Toast.makeText(this, if (on) "Dial: scroll" else "Dial: volume", Toast.LENGTH_SHORT).show()
@@ -87,14 +112,25 @@ class ReelScrollService : AccessibilityService() {
                     } else {
                         @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
                     }) ?: return false
+                    AppLog.d("reel key ${KeyEvent.keyCodeToString(e.keyCode)} ${if (e.action == KeyEvent.ACTION_DOWN) "down" else "up"}")
                     if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) onDialKey(e.keyCode)
                     return true
                 }
+
+                // Some Bluetooth paths skip the key and call these directly.
+                override fun onSkipToNext() = onControl("next") { swipe(next = true) }
+                override fun onFastForward() = onControl("fast-forward") { swipe(next = true) }
+                override fun onSkipToPrevious() = onControl("previous") { swipe(next = false) }
+                override fun onRewind() = onControl("rewind") { swipe(next = false) }
+                override fun onPlay() = onControl("play") { like() }
+                override fun onPause() = onControl("pause") { like() }
+                override fun onStop() = onControl("stop") { like() }
             })
             setPlaybackState(
                 PlaybackState.Builder()
                     .setActions(
                         PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+                            PlaybackState.ACTION_STOP or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND or
                             PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
                     )
                     .setState(PlaybackState.STATE_PLAYING, 0L, 1f)
@@ -130,12 +166,17 @@ class ReelScrollService : AccessibilityService() {
         main.postDelayed({ runCatching { track.release() } }, 800)
     }
 
+    private fun onControl(name: String, act: () -> Unit) {
+        AppLog.d("reel control $name")
+        act()
+    }
+
     private fun onDialKey(code: Int) {
-        AppLog.d("reel scroll key ${KeyEvent.keyCodeToString(code)}")
         when (code) {
-            KeyEvent.KEYCODE_MEDIA_NEXT -> swipe(next = true)
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> swipe(next = false)
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> like()
+            KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> swipe(next = true)
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND -> swipe(next = false)
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_HEADSETHOOK -> like()
         }
     }
 
@@ -219,6 +260,7 @@ class ReelScrollService : AccessibilityService() {
         private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
         private const val EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
         private const val GAP_MS = 250L
+        private const val RESTORE_MS = 350L
 
         /** Apps where the dial can become a reel remote. */
         val APPS = setOf(
