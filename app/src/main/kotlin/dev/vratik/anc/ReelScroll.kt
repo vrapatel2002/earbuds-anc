@@ -42,7 +42,19 @@ class ReelScrollService : AccessibilityService() {
     private var scroll = false
     private var base = -1          // media volume held while scroll mode is on
     private var lastSwipe = 0L
-    private var lastPhoneKey = 0L
+    private var phoneKeyDownAt = 0L   // 0 = no phone volume button is held
+    private var phoneKeyUpAt = 0L
+
+    /**
+     * True while a phone volume button is held and for a moment after it is let go.
+     * A held button keeps changing the volume without sending us more key events, and the
+     * "volume changed" notice can arrive late, so one short window after the press is not enough.
+     */
+    private fun phoneButton(): Boolean {
+        val t = SystemClock.uptimeMillis()
+        val held = phoneKeyDownAt != 0L && t - phoneKeyDownAt < 15_000 // 15 s cap in case an "up" is lost
+        return held || t - phoneKeyUpAt < PHONE_KEY_TAIL_MS
+    }
     private var session: MediaSession? = null
 
     private var seen = -1          // last media volume we were told about
@@ -70,7 +82,7 @@ class ReelScrollService : AccessibilityService() {
             seen = now
             if (restoring && now == base) { restoring = false; return } // our own restore
             // Phone buttons or a dragged slider are a real volume change: follow it.
-            if (SystemClock.uptimeMillis() - lastPhoneKey < 400 || kotlin.math.abs(now - before) > 3) {
+            if (phoneButton() || kotlin.math.abs(now - before) > 3) {
                 AppLog.d("reel vol real change $before -> $now")
                 base = now
                 main.removeCallbacks(restore)
@@ -237,7 +249,16 @@ class ReelScrollService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            lastPhoneKey = SystemClock.uptimeMillis()
+            val t = SystemClock.uptimeMillis()
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                phoneKeyDownAt = t
+            } else {
+                phoneKeyDownAt = 0L
+                phoneKeyUpAt = t
+            }
+            // A phone button is never a dial click: drop any restore the dial had queued.
+            main.removeCallbacks(restore)
+            if (scroll) AppLog.d("reel phone key ${if (event.action == KeyEvent.ACTION_DOWN) "down" else "up"}")
         }
         return false // never swallow the key
     }
@@ -261,6 +282,7 @@ class ReelScrollService : AccessibilityService() {
         private const val EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
         private const val GAP_MS = 250L
         private const val RESTORE_MS = 350L
+        private const val PHONE_KEY_TAIL_MS = 1200L
 
         /** Apps where the dial can become a reel remote. */
         val APPS = setOf(
