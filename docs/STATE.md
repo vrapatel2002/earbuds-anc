@@ -1,5 +1,5 @@
 # STATE.md — Earbuds ANC
-Last Updated: 2026-11-21
+Last Updated: 2026-12-13
 
 ## ONE-LINE STATUS
 Phase 2 — app v0.1 skeleton builds green on GitHub Actions; signing key made on G14. Waiting on: repo secrets, public-vs-private decision for updater, HCI capture.
@@ -33,6 +33,7 @@ Phase 2 — app v0.1 skeleton builds green on GitHub Actions; signing key made o
 - [x] Release keystore at ~/.config/earbuds-anc/ (SHA-256 9D:E1:18:D4…:B0:77)
 - [x] Actions secrets set (via gh on G14)
 - [x] v0.1.0 released (signed APK on GitHub Releases); repo made public so the updater can see it
+- [~] Reel scroll (v0.2.0): case dial → next/previous reel in Instagram/TikTok via accessibility service. Built, NOT yet tested on a device
 - [ ] First release v0.1.0 installed on Pixel 9
 - [ ] Baseline ANC measurement
 - [x] Kotlin `proto` module (frame/CRC/decoder, ANC, listening mode, custom EQ, battery, wear, serial→model) + tests
@@ -45,6 +46,7 @@ Phase 2 — app v0.1 skeleton builds green on GitHub Actions; signing key made o
 4. Phase 2: Android `:app` module (needs Android SDK on G14).
 
 ## LAST SESSION SUMMARY
+- 2026-12-13: v0.2.0 — Reel scroll. `ReelScroll.kt` accessibility service: dial (rotate = Volume) changes media volume one step → app restores the volume and swipes. Scoped to Instagram + TikTok (`APPS`); phone volume keys excluded via key-event timestamp. Vratik asked for it in this app (outside the ANC levers, his call). Needs: dial rotate set to Volume (Nothing X once if it was never set — our app can't write gestures yet), accessibility permission (sideloaded app: App info → ⋮ → Allow restricted settings first). Untested on device; also intended for the Tab S9+.
 - 2026-11-23: v0.1.1 released — Live debug (opt-in ntfy.sh stream). docs/TESTING.md checklist added. Vratik uninstalled Nothing X to test our app alone. Awaiting first real-device test + Debug ID.
 - 2026-11-22: Repo public. gh logged in on G14; secrets set; v0.1.0 released. NOTE: cloud sandbox can't push tags — push tags from G14 (`git push origin vX.Y.Z`).
 - 2026-11-22: Repo created + pushed. Android app skeleton, CI, release workflow, self-updater, crash reporting written; CI green first run. Keystore generated on G14. Claude's GitHub connection can't set Actions secrets or create repos.

@@ -1,4 +1,6 @@
 <resources>
     <string name="app_name">Buds ANC</string>
     <string name="tile_label">Noise control</string>
+    <string name="reel_scroll_label">Buds ANC reel scroll</string>
+    <string name="reel_scroll_desc">Lets the earbud case dial scroll short videos. It looks at which app is on screen and swipes for you. It does not read or store what is on the screen.</string>
 </resources>

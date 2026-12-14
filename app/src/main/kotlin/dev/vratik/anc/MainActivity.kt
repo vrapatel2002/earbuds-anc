@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
                 Chips(ListeningMode.entries.filter { it != ListeningMode.CUSTOM }, ui.listening, ui.connected) { Buds.setListening(it) }
             }
 
+            ReelScrollCard()
             UpdateCard()
             LiveDebugCard()
             LogCard()
@@ -146,6 +147,31 @@ class MainActivity : ComponentActivity() {
                     }) { Text("Update") }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun ReelScrollCard() {
+        val running by ReelScrollService.running.collectAsStateWithLifecycle()
+        var on by remember { mutableStateOf(ReelScrollService.enabled(this)) }
+        Section("Reel scroll (case dial)") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = on, onCheckedChange = { on = it; ReelScrollService.setEnabled(this@MainActivity, it) })
+                Text(
+                    when {
+                        !running -> "Needs the accessibility permission"
+                        on -> "On: the dial scrolls in Instagram and TikTok"
+                        else -> "Off"
+                    }
+                )
+            }
+            if (!running) OutlinedButton(onClick = {
+                startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }) { Text("Open accessibility settings") }
+            Text(
+                "The dial's rotate must be set to Volume. Keep the volume away from zero and max, or the dial has no step left to send.",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 

@@ -58,6 +58,12 @@ The buds' firmware transparency passes everything; no voice-only passthrough exi
 ## Phase 6 — Firmware-level ANC tuning (OPTIONAL, high risk)
 Only if the SoC is identified, firmware is dumpable, and Vratik approves. No writes otherwise.
 
+## Side track — Reel scroll with the case dial (asked by Vratik 2026-12-13)
+- [x] Accessibility service: dial volume step → swipe next/previous reel, volume restored (v0.2.0)
+- [ ] Device test on Pixel 9 + Tab S9+ (docs/TESTING.md #12)
+- [ ] Dial presses (like / pause) — need to see what the phone receives first
+- [ ] Set the dial's function from our app (gesture command not captured yet)
+
 ## Side track — Call mic noise suppression
 Probably skip: buds already do Clear Voice; Android doesn't let apps process the call uplink without root.
 
@@ -72,4 +78,5 @@ Probably skip: buds already do Clear Voice; Android doesn't let apps process the
 | 2026-11-21 | Conversation detection via phone mic + VAD, not bud mics | Bud mics only reachable via HFP, which drops LDAC and quality |
 | 2026-11-21 | Build our own app, don't mod Nothing X | Nothing X is closed, obfuscated, ~140 MB, breaks on update, can't be shared |
 | 2026-11-21 | Port protocol from something-x (MIT) | Has B172-specific code + tests; MIT keeps our licence free |
+| 2026-12-13 | Reel scroll lives in this app, via volume-step → swipe | Vratik's ask; the dial only speaks media commands, no protocol bytes needed, same APK for phone + tablet |
 | 2026-11-21 | LibrePods = UX/feature reference only | It's AirPods-specific (Apple L2CAP protocol); nothing protocol-level transfers |

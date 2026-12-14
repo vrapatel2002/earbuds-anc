@@ -40,6 +40,19 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".ReelScrollService"
+            android:exported="true"
+            android:label="@string/reel_scroll_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/reel_scroll" />
+        </service>
+
         <receiver
             android:name=".UpdateReceiver"
             android:exported="false" />
