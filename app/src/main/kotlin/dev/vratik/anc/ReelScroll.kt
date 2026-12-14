@@ -60,9 +60,10 @@ class ReelScrollService : AccessibilityService() {
     private var seen = -1          // last media volume we were told about
     private var restoring = false
 
-    // Putting the volume back in the same instant the buds changed it did not reach the buds
-    // (the phone showed the old level, the buds stayed louder/quieter). So wait until the dial
-    // has been still for a moment, then set it once.
+    // The buds change their own volume the instant the dial turns, before the phone hears about
+    // it, so one step is always audible for a moment. We set it back once, shortly after the last
+    // click. The live log shows the set-back does reach the buds (the next click starts from the
+    // held level again). If a log ever shows a two-step jump ("5 -> 7"), this delay is too short.
     private val restore = Runnable {
         if (!scroll || base < 0) return@Runnable
         val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
@@ -299,7 +300,7 @@ class ReelScrollService : AccessibilityService() {
         private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
         private const val EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
         private const val GAP_MS = 250L
-        private const val RESTORE_MS = 350L
+        private const val RESTORE_MS = 100L // 350 worked (live log 2026-12-14) but the step was audible for that long
         private const val KEEP_MS = 20_000L
         private const val PHONE_KEY_TAIL_MS = 1200L
 
