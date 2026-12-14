@@ -60,8 +60,9 @@ Only if the SoC is identified, firmware is dumpable, and Vratik approves. No wri
 
 ## Side track — Reel scroll with the case dial (asked by Vratik 2026-12-13)
 - [x] Accessibility service: dial volume step → swipe next/previous reel, volume restored (v0.2.0)
-- [ ] Device test on Pixel 9 + Tab S9+ (docs/TESTING.md #12)
-- [ ] Dial presses (like / pause) — need to see what the phone receives first
+- [x] Rotate confirmed on the Pixel 9 by Vratik (v0.2.0)
+- [x] Scroll mode by press-and-hold, held volume, presses = next / previous / like (v0.3.0, built)
+- [ ] Device test of v0.3.0 (docs/TESTING.md #12–14); Tab S9+
 - [ ] Set the dial's function from our app (gesture command not captured yet)
 
 ## Side track — Call mic noise suppression

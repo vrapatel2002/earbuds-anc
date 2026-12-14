@@ -33,7 +33,7 @@ Phase 2 — app v0.1 skeleton builds green on GitHub Actions; signing key made o
 - [x] Release keystore at ~/.config/earbuds-anc/ (SHA-256 9D:E1:18:D4…:B0:77)
 - [x] Actions secrets set (via gh on G14)
 - [x] v0.1.0 released (signed APK on GitHub Releases); repo made public so the updater can see it
-- [~] Reel scroll (v0.2.0): case dial → next/previous reel in Instagram/TikTok via accessibility service. Built, NOT yet tested on a device
+- [~] Reel scroll: v0.2.0 rotate → next/previous CONFIRMED working by Vratik (2026-12-14). v0.3.0 adds scroll mode (hold), presses (next / previous / like), held volume — built, NOT device-tested
 - [ ] First release v0.1.0 installed on Pixel 9
 - [ ] Baseline ANC measurement
 - [x] Kotlin `proto` module (frame/CRC/decoder, ANC, listening mode, custom EQ, battery, wear, serial→model) + tests
@@ -46,6 +46,7 @@ Phase 2 — app v0.1 skeleton builds green on GitHub Actions; signing key made o
 4. Phase 2: Android `:app` module (needs Android SDK on G14).
 
 ## LAST SESSION SUMMARY
+- 2026-12-14: v0.3.0 — Vratik: v0.2.0 works but volume also moved; wants single = next, double = previous, triple = like, hold = switch scroll on/off. Built: scroll MODE (off by default in the app; hold toggles it via the buds' own ANC event `EVT_ANC` → `Buds.onDeviceAnc`, ANC is put back), volume HELD at the level from mode entry (fixes the drift: v0.2.0 skipped the restore whenever the active window read null), presses caught as media keys by a MediaSession that exists only while scroll mode is on (+0.2 s silent AudioTrack so Android routes keys to us; relies on Instagram/TikTok having no media session of their own — NOT verified on device). Side effect: a bud press-and-hold in Instagram also toggles scroll mode instead of changing ANC. Fallback switch "start scrolling as soon as the app opens" for when the hold can't be seen (tablet / buds not connected in the app).
 - 2026-12-13: v0.2.0 — Reel scroll. `ReelScroll.kt` accessibility service: dial (rotate = Volume) changes media volume one step → app restores the volume and swipes. Scoped to Instagram + TikTok (`APPS`); phone volume keys excluded via key-event timestamp. Vratik asked for it in this app (outside the ANC levers, his call). Needs: dial rotate set to Volume (Nothing X once if it was never set — our app can't write gestures yet), accessibility permission (sideloaded app: App info → ⋮ → Allow restricted settings first). Untested on device; also intended for the Tab S9+.
 - 2026-11-23: v0.1.1 released — Live debug (opt-in ntfy.sh stream). docs/TESTING.md checklist added. Vratik uninstalled Nothing X to test our app alone. Awaiting first real-device test + Debug ID.
 - 2026-11-22: Repo public. gh logged in on G14; secrets set; v0.1.0 released. NOTE: cloud sandbox can't push tags — push tags from G14 (`git push origin vX.Y.Z`).

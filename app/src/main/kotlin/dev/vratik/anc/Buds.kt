@@ -67,7 +67,17 @@ object Buds {
         _ui.update { it.copy(connected = false, status = "Disconnected") }
     }
 
-    fun setAnc(mode: AncMode) = send(cmd.setAnc(mode))
+    /**
+     * Called when the buds change noise control by themselves (a press on a bud or the case dial),
+     * with the mode from before the change. Used by reel scroll as its mode switch.
+     */
+    @Volatile var onDeviceAnc: ((AncMode?) -> Unit)? = null
+    @Volatile private var ownAncSetAt = 0L
+
+    fun setAnc(mode: AncMode) {
+        ownAncSetAt = android.os.SystemClock.uptimeMillis()
+        send(cmd.setAnc(mode))
+    }
     fun setListening(mode: ListeningMode) = send(cmd.setListeningMode(mode))
     fun refresh() { send(cmd.getBattery()); send(cmd.getAnc()) }
 
@@ -175,7 +185,11 @@ object Buds {
             }
             Cmd.SET_ANC -> { AppLog.d("ANC set ACK"); send(cmd.getAnc()) }
             Cmd.SET_LISTENING_MODE -> { AppLog.d("EQ set ACK"); send(cmd.getListeningMode()) }
-            Cmd.EVT_ANC -> send(cmd.getAnc()) // event is a trigger; re-read the real value
+            Cmd.EVT_ANC -> {
+                // Not ours if we didn't just set it: tell reel scroll before the value is re-read.
+                if (android.os.SystemClock.uptimeMillis() - ownAncSetAt > 1500) onDeviceAnc?.invoke(_ui.value.anc)
+                send(cmd.getAnc()) // event is a trigger; re-read the real value
+            }
             Cmd.GET_BATTERY, Cmd.EVT_BATTERY -> _ui.update { it.copy(battery = parseBattery(p, it.battery)) }
             Cmd.GET_ANC -> {
                 val mode = parseAncMode(p)

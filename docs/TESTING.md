@@ -14,7 +14,9 @@ Before testing: Nothing X closed or uninstalled. Turn on **Live debug** in the a
 | 8 | Quick Settings tile | Add tile → tap cycles High/Transparency/Off |
 | 9 | Background | Lock phone 5 min, come back → still connected, tile works |
 | 10 | Reconnect | Buds in case + close lid, take out again → note if it reconnects (expected: tap Connect for now) |
-| 12 | Reel scroll | Accessibility → Buds ANC reel scroll ON. Instagram reel playing, turn the case dial → next / previous reel, volume unchanged. Phone volume buttons still change volume. Outside Instagram/TikTok the dial changes volume as normal |
+| 12 | Reel scroll: mode | Dial set as in the app's Reel scroll card. In Instagram, press-and-hold the dial → toast "Dial: scroll"; hold again → "Dial: volume"; ANC mode ends up unchanged. Leaving Instagram turns it off |
+| 13 | Reel scroll: rotate | Scroll mode on: turn → next / previous reel, volume stays put. Scroll mode off: turn → volume. Phone volume buttons always change volume |
+| 14 | Reel scroll: presses | Scroll mode on: single → next, double → previous, triple → like (heart). Log shows `reel scroll key KEYCODE_MEDIA_…` for each press |
 | 11 | Updates | "Check for updates" → finds the next version / says up to date |
 
 Report anything odd with the time it happened — Claude can match it in the live log.

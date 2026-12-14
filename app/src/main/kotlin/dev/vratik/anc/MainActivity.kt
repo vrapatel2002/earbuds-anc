@@ -153,23 +153,33 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun ReelScrollCard() {
         val running by ReelScrollService.running.collectAsStateWithLifecycle()
+        val active by ReelScrollService.active.collectAsStateWithLifecycle()
         var on by remember { mutableStateOf(ReelScrollService.enabled(this)) }
+        var auto by remember { mutableStateOf(ReelScrollService.auto(this)) }
         Section("Reel scroll (case dial)") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Switch(checked = on, onCheckedChange = { on = it; ReelScrollService.setEnabled(this@MainActivity, it) })
                 Text(
                     when {
                         !running -> "Needs the accessibility permission"
-                        on -> "On: the dial scrolls in Instagram and TikTok"
-                        else -> "Off"
+                        !on -> "Off"
+                        active -> "Scrolling now"
+                        else -> "Ready: hold the dial in Instagram or TikTok"
                     }
                 )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = auto, onCheckedChange = { auto = it; ReelScrollService.setAuto(this@MainActivity, it) })
+                Text("Start scrolling as soon as the app opens (no hold)")
             }
             if (!running) OutlinedButton(onClick = {
                 startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }) { Text("Open accessibility settings") }
             Text(
-                "The dial's rotate must be set to Volume. Keep the volume away from zero and max, or the dial has no step left to send.",
+                "Dial setup (in Nothing X, then close it): rotate = Volume, single = Skip forward, double = Skip back, " +
+                    "triple = Play/pause, press and hold = Noise control.\n" +
+                    "Hold switches the dial between scroll and volume. While scrolling: turn or single = next, " +
+                    "double = previous, triple = like. The hold needs the buds connected in this app.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

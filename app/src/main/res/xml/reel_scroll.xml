@@ -7,4 +7,4 @@
     android:canRequestFilterKeyEvents="true"
     android:canRetrieveWindowContent="true"
     android:description="@string/reel_scroll_desc"
-    android:notificationTimeout="500" />
+    android:notificationTimeout="100" />
