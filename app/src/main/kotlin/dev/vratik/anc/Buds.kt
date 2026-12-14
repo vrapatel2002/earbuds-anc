@@ -93,6 +93,20 @@ object Buds {
     fun dialKnown(): Boolean = dial().keys.containsAll(Dial.GESTURES)
 
     /**
+     * Makes turning the dial change the volume (true) or do nothing at all (false).
+     * Returns false if the buds are not connected here or have not reported a dial table we understand.
+     */
+    fun setDialTurn(volume: Boolean): Boolean {
+        if (!_ui.value.connected || !dialKnown()) return false
+        val want = if (volume) Dial.VOLUME else Dial.NONE
+        if (dial()[Dial.ROTATE] == want) return true
+        AppLog.d("dial turn -> ${Dial.actionName(want)}")
+        send(cmd.setGesture(Dial.DEVICE, Dial.ROTATE, want))
+        send(cmd.getGestures())
+        return true
+    }
+
+    /**
      * Sets the dial up as a reel remote: single = skip forward, double = skip back,
      * triple = play/pause, turn = volume, hold = noise control (left alone if it already is).
      * Runs only from the button in the app, and only if [dialKnown].

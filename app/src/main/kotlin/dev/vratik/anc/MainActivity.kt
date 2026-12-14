@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
         val buds by Buds.ui.collectAsStateWithLifecycle()
         var on by remember { mutableStateOf(ReelScrollService.enabled(this)) }
         var auto by remember { mutableStateOf(ReelScrollService.auto(this)) }
+        var turn by remember { mutableStateOf(ReelScrollService.turnScrolls(this)) }
         Section("Reel scroll (case dial)") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Switch(checked = on, onCheckedChange = { on = it; ReelScrollService.setEnabled(this@MainActivity, it) })
@@ -173,6 +174,13 @@ class MainActivity : ComponentActivity() {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Switch(checked = auto, onCheckedChange = { auto = it; ReelScrollService.setAuto(this@MainActivity, it) })
                 Text("Start scrolling as soon as the app opens (no hold)")
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = turn, onCheckedChange = { turn = it; ReelScrollService.setTurnScrolls(this@MainActivity, it) })
+                Text(
+                    if (turn) "Turning scrolls too (volume flickers one step each click)"
+                    else "Presses only: while scrolling, turning does nothing and the volume never moves"
+                )
             }
             if (!running) OutlinedButton(onClick = {
                 startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))

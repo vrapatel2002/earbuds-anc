@@ -111,6 +111,12 @@ class ReelScrollService : AccessibilityService() {
         if (on == scroll) return
         scroll = on
         active.value = on
+        // "Turn scrolls" off: while scrolling the dial's turn is switched off inside the buds, so the
+        // volume cannot move at all; single / double press do the scrolling. Back to volume on exit.
+        if (!turnScrolls(this)) {
+            val ok = Buds.setDialTurn(volume = !on)
+            if (!ok && on) AppLog.d("reel: buds not connected here, so the turn still scrolls (and nudges volume)")
+        }
         if (on) {
             base = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
             seen = base
@@ -320,5 +326,11 @@ class ReelScrollService : AccessibilityService() {
         /** true = scroll mode starts by itself when a reel app opens (no hold needed). */
         fun auto(c: Context) = prefs(c).getBoolean("auto", false)
         fun setAuto(c: Context, on: Boolean) = prefs(c).edit().putBoolean("auto", on).apply()
+        /** true = turning the dial scrolls too (volume flickers one step); false = presses only, volume never moves. */
+        fun turnScrolls(c: Context) = prefs(c).getBoolean("turn", true)
+        fun setTurnScrolls(c: Context, on: Boolean) {
+            prefs(c).edit().putBoolean("turn", on).apply()
+            if (on) Buds.setDialTurn(volume = true) // never leave the turn switched off by accident
+        }
     }
 }

@@ -18,6 +18,7 @@ Before testing: Nothing X closed or uninstalled. Turn on **Live debug** in the a
 | 13 | Reel scroll: rotate | Scroll mode on: turn → next / previous reel, volume stays put. Scroll mode off: turn → volume. Phone volume buttons always change volume |
 | 14 | Reel scroll: presses | Scroll mode on: single → next, double → previous, triple → like (heart). Log shows `reel scroll key KEYCODE_MEDIA_…` for each press |
 | 15 | Dial settings | Buds connected → Reel scroll card shows "Dial now: …" matching what Nothing X had. Tap "Set dial for reel scroll" → line changes to single = skip forward · double = skip back · triple = play/pause · hold = noise control · turn = volume, and the dial behaves that way in any music app |
+| 16 | Reel scroll: presses only | Switch 'Turning scrolls too' OFF. In Instagram hold → 'Dial: scroll': turning does nothing (no volume change, no slider), single / double scroll. Hold → 'Dial: volume': turning changes volume again. Log shows `dial turn -> nothing` then `dial turn -> volume` |
 | 11 | Updates | "Check for updates" → finds the next version / says up to date |
 
 Report anything odd with the time it happened — Claude can match it in the live log.
