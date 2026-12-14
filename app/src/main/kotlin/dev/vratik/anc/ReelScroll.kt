@@ -95,6 +95,17 @@ class ReelScrollService : AccessibilityService() {
         }
     }
 
+    // Another app that plays a sound can take the dial's presses away from us. While scroll mode
+    // is on, claim them again every 20 s, and leave a line in the log so silence means "not running".
+    private val keepKeys = object : Runnable {
+        override fun run() {
+            if (!scroll) return
+            playSilence()
+            AppLog.d("reel alive in $app (volume ${audio.getStreamVolume(AudioManager.STREAM_MUSIC)}, held $base)")
+            main.postDelayed(this, KEEP_MS)
+        }
+    }
+
     private fun setScroll(on: Boolean) {
         if (on == scroll) return
         scroll = on
@@ -104,8 +115,11 @@ class ReelScrollService : AccessibilityService() {
             seen = base
             restoring = false
             grabKeys()
+            main.removeCallbacks(keepKeys)
+            main.postDelayed(keepKeys, KEEP_MS)
         } else {
             main.removeCallbacks(restore)
+            main.removeCallbacks(keepKeys)
             releaseKeys()
         }
         Toast.makeText(this, if (on) "Dial: scroll" else "Dial: volume", Toast.LENGTH_SHORT).show()
@@ -244,6 +258,10 @@ class ReelScrollService : AccessibilityService() {
         if (pkg == app || pkg == "com.android.systemui") return // shade / volume panel are not "leaving"
         app = pkg
         inReelApp = pkg in APPS
+        if (inReelApp) AppLog.d(
+            "reel app open: $pkg, enabled=${enabled(this)}, " +
+                if (auto(this)) "scroll starts now" else "waiting for a hold on the dial (buds connected=${Buds.ui.value.connected})"
+        )
         setScroll(inReelApp && enabled(this) && auto(this))
     }
 
@@ -282,6 +300,7 @@ class ReelScrollService : AccessibilityService() {
         private const val EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
         private const val GAP_MS = 250L
         private const val RESTORE_MS = 350L
+        private const val KEEP_MS = 20_000L
         private const val PHONE_KEY_TAIL_MS = 1200L
 
         /** Apps where the dial can become a reel remote. */
