@@ -29,12 +29,14 @@ Last Updated: 2026-11-21
 | Serial | `0xC006` GET | — | lines `dev,field,value`; field 4=serial; SKU at serial[4:6] 76–83 → B172 | ❌ |
 | Listening mode (EQ preset) | `0xC050` GET / `0xF01D` SET | `[mode][00]` | 0 Balanced 1 Rock 2 Electronic 3 Pop 4 Enhance Vocals 5 Classical 6 Custom | ❌ |
 | Custom EQ | `0xC044` GET / `0xF041` SET | 53-byte template | gains f32 LE at offsets 6/19/32 (mid/treble/bass), −6..+6 dB; preamp at 1 = −max(gain), −0.0 if ≥0 | ❌ |
-| Enhanced bass, spatial, in-ear toggle, low latency, gestures, find-my, fit test | ? | ? | Supported by BudsLink → get from its config or HCI snoop | ❌ |
+| Gestures get | `0xC018` GET | — | `[count]` then `[device][common][gesture][action]` ×count. device 2=L 3=R **4=case dial**; common 1 (9 = in-call variants). Factory table (BudsLink): `0f 03010209 03010308 03010716 03010901 02010209 02010308 02010716 02010901 04010101 04010201 04010301 04010701 04010a01 04090201 04090301` | ❌ (read + logged by v0.4.0 as `gestures raw=`) |
+| Gesture set | `0xF003` SET | `[01][device][01][gesture][action]`, one slot per frame. Example, dial turn = volume: `01 04 01 0a 17` | Dial gestures: single 1, double 2, triple 3, hold 7, rotate 0x0A. Actions: 1 none, 2 play/pause, 8 skip back, 9 skip forward, 0x0A noise control (0x14/0x15/0x16 = two-mode pairs), 0x0B voice assistant, 0x11 low lag, 0x17 volume (rotate only). Sources: BudsLink `deviceConfigs/CMFBudsPro2.js` + `nothingBudsSocket.js` (GPL-3) and ear-web `smart_knob.js` + `bluetooth_socket.js` (AGPL-3) — independent, identical numbers; facts only, no code copied. App only writes after a GET showed all five dial slots | ❌ |
+| Enhanced bass, spatial, in-ear toggle, low latency, find-my, fit test | ? | ? | Supported by BudsLink → get from its config or HCI snoop | ❌ |
 
 ### Unknowns to capture (Phase 1.3)
 - Adaptive ANC wire value
 - Fit test start/result
-- Low latency, enhanced bass, spatial audio, in-ear detection toggle, gestures, find-my
+- Low latency, enhanced bass, spatial audio, in-ear detection toggle, find-my
 - Any hidden params: transparency level, ANC fine strength, wind noise
 
 ## Reference projects

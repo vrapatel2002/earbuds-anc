@@ -13,11 +13,13 @@ object Cmd {
     const val GET_FIRMWARE = 0xC042
     const val GET_LISTENING_MODE = 0xC050 // CMF EQ preset
     const val GET_CUSTOM_EQ = 0xC044
+    const val GET_GESTURES = 0xC018      // what every press / hold / dial turn is set to
 
     const val SET_ACTIVATED = 0xF001
     const val SET_ANC = 0xF00F
     const val SET_LISTENING_MODE = 0xF01D
     const val SET_CUSTOM_EQ = 0xF041
+    const val SET_GESTURES = 0xF003      // payload [01][device][01][gesture][action], one slot per frame
 
     const val EVT_BATTERY = 0xE001
     const val EVT_STATUS = 0xE002
@@ -64,6 +66,15 @@ class CommandBuilder {
     fun getSerial() = next(Cmd.GET_REMOTE_CONF)
     fun getListeningMode() = next(Cmd.GET_LISTENING_MODE)
     fun getCustomEq() = next(Cmd.GET_CUSTOM_EQ)
+    fun getGestures() = next(Cmd.GET_GESTURES)
+
+    /** Sets one slot. Only values from the [Dial] table below — nothing else is ever sent. */
+    fun setGesture(device: Int, gesture: Int, action: Int): ByteArray {
+        require(device == Dial.DEVICE && gesture in Dial.GESTURES && action in Dial.ACTIONS) {
+            "gesture slot $device/$gesture/$action is not in the verified table"
+        }
+        return next(Cmd.SET_GESTURES, byteArrayOf(0x01, device.toByte(), 0x01, gesture.toByte(), action.toByte()))
+    }
 
     fun setAnc(mode: AncMode): ByteArray {
         val wire = requireNotNull(mode.wire) { "$mode wire value not verified yet" }
@@ -75,6 +86,45 @@ class CommandBuilder {
 
     fun setCustomEq(bassDb: Int, midDb: Int, trebleDb: Int) =
         next(Cmd.SET_CUSTOM_EQ, CustomEq.encode(bassDb, midDb, trebleDb))
+}
+
+/**
+ * Case Smart Dial slots on the CMF Buds Pro 2 (B172 / B187).
+ * Source: BudsLink deviceConfigs/CMFBudsPro2.js and ear-web smart_knob.js — two independent
+ * projects with the same numbers. Facts only, no code copied.
+ */
+object Dial {
+    const val DEVICE = 4 // 2 = left bud, 3 = right bud, 4 = case
+
+    const val SINGLE = 1
+    const val DOUBLE = 2
+    const val TRIPLE = 3
+    const val HOLD = 7
+    const val ROTATE = 10
+    val GESTURES = setOf(SINGLE, DOUBLE, TRIPLE, HOLD, ROTATE)
+
+    const val NONE = 1
+    const val PLAY_PAUSE = 2
+    const val SKIP_BACK = 8
+    const val SKIP_FORWARD = 9
+    const val NOISE_CONTROL = 10
+    const val VOLUME = 23 // rotate only
+    val ACTIONS = setOf(NONE, PLAY_PAUSE, SKIP_BACK, SKIP_FORWARD, NOISE_CONTROL, VOLUME)
+
+    /** 10 = all three modes; 20/21/22 = the two-mode pairs picked in Nothing X. */
+    val NOISE_CONTROL_ANY = setOf(10, 20, 21, 22)
+
+    fun actionName(a: Int) = when (a) {
+        NONE -> "nothing"
+        PLAY_PAUSE -> "play/pause"
+        SKIP_BACK -> "skip back"
+        SKIP_FORWARD -> "skip forward"
+        in NOISE_CONTROL_ANY -> "noise control"
+        11 -> "voice assistant"
+        17 -> "low lag mode"
+        VOLUME -> "volume"
+        else -> "code $a"
+    }
 }
 
 /**

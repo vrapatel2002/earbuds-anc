@@ -63,7 +63,8 @@ Only if the SoC is identified, firmware is dumpable, and Vratik approves. No wri
 - [x] Rotate confirmed on the Pixel 9 by Vratik (v0.2.0)
 - [x] Scroll mode by press-and-hold, held volume, presses = next / previous / like (v0.3.0, built)
 - [ ] Device test of v0.3.0 (docs/TESTING.md #12–14); Tab S9+
-- [ ] Set the dial's function from our app (gesture command not captured yet)
+- [x] Set the dial's function from our app (v0.4.0; command from BudsLink + ear-web, read-back check before any write)
+- [ ] Confirm on Vratik's unit: `gestures raw=` log matches the table, then the set button
 
 ## Side track — Call mic noise suppression
 Probably skip: buds already do Clear Voice; Android doesn't let apps process the call uplink without root.

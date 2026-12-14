@@ -64,6 +64,20 @@ fun modelFromSerial(serial: String?): String? {
     }
 }
 
+/** One control slot: which part (device), which gesture, what it does. */
+data class Gesture(val device: Int, val common: Int, val gesture: Int, val action: Int)
+
+/** GET_GESTURES: [count] then [device][common][gesture][action] per slot. */
+fun parseGestures(p: ByteArray): List<Gesture> {
+    if (p.isEmpty()) return emptyList()
+    val count = p[0].toInt() and 0xFF
+    return (0 until count).mapNotNull { k ->
+        val i = 1 + k * 4
+        if (i + 3 < p.size) Gesture(p[i].toInt() and 0xFF, p[i + 1].toInt() and 0xFF, p[i + 2].toInt() and 0xFF, p[i + 3].toInt() and 0xFF)
+        else null
+    }
+}
+
 fun parseString(p: ByteArray) = String(p, Charsets.UTF_8).trim('\u0000').trim()
 
 private fun pairs(p: ByteArray): List<Pair<Int, Int>> {

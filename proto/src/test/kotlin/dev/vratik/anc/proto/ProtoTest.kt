@@ -84,4 +84,25 @@ class ProtoTest {
         assertNull(modelFromSerial("1300990000000000"))
         assertNull(modelFromSerial("QQ00760000000000"))
     }
+
+    // Factory gesture table for B172 as listed by BudsLink (15 slots, case dial = device 4).
+    @Test fun gesturesParse() {
+        val g = parseGestures(
+            hex("0f03010209030103080301071603010901020102090201030802010716020109010401010104010201040103010401070104010a010409020104090301")
+        )
+        assertEquals(15, g.size)
+        assertEquals(Gesture(3, 1, 2, 9), g[0])
+        assertEquals(Gesture(Dial.DEVICE, 1, Dial.SINGLE, Dial.NONE), g[8])
+        assertEquals(Gesture(Dial.DEVICE, 1, Dial.ROTATE, Dial.NONE), g[12])
+        assertEquals(emptyList(), parseGestures(ByteArray(0)))
+    }
+
+    @Test fun setGesturePayloadAndGuard() {
+        val f = FrameDecoder().feed(CommandBuilder().setGesture(Dial.DEVICE, Dial.ROTATE, Dial.VOLUME)).single()
+        assertEquals(Cmd.SET_GESTURES, f.cmd)
+        assertEquals("0104010a17", f.payload.hex())
+        assertFailsWith<IllegalArgumentException> { CommandBuilder().setGesture(2, Dial.SINGLE, Dial.NONE) }   // not the case
+        assertFailsWith<IllegalArgumentException> { CommandBuilder().setGesture(Dial.DEVICE, 5, Dial.NONE) }    // unknown gesture
+        assertFailsWith<IllegalArgumentException> { CommandBuilder().setGesture(Dial.DEVICE, Dial.SINGLE, 99) } // unknown action
+    }
 }

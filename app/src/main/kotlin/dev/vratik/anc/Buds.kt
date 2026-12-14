@@ -9,13 +9,16 @@ import dev.vratik.anc.proto.AncMode
 import dev.vratik.anc.proto.BatteryState
 import dev.vratik.anc.proto.Cmd
 import dev.vratik.anc.proto.CommandBuilder
+import dev.vratik.anc.proto.Dial
 import dev.vratik.anc.proto.Frame
 import dev.vratik.anc.proto.FrameDecoder
+import dev.vratik.anc.proto.Gesture
 import dev.vratik.anc.proto.ListeningMode
 import dev.vratik.anc.proto.WearState
 import dev.vratik.anc.proto.modelFromSerial
 import dev.vratik.anc.proto.parseAncMode
 import dev.vratik.anc.proto.parseBattery
+import dev.vratik.anc.proto.parseGestures
 import dev.vratik.anc.proto.parseSerial
 import dev.vratik.anc.proto.parseString
 import dev.vratik.anc.proto.parseWear
@@ -34,6 +37,7 @@ data class BudsUi(
     val wear: WearState? = null,
     val anc: AncMode? = null,
     val listening: ListeningMode? = null,
+    val gestures: List<Gesture> = emptyList(),
 )
 
 /**
@@ -79,7 +83,36 @@ object Buds {
         send(cmd.setAnc(mode))
     }
     fun setListening(mode: ListeningMode) = send(cmd.setListeningMode(mode))
-    fun refresh() { send(cmd.getBattery()); send(cmd.getAnc()) }
+    fun refresh() { send(cmd.getBattery()); send(cmd.getAnc()); send(cmd.getGestures()) }
+
+    /** What the case dial is set to right now, by gesture (empty until the buds have told us). */
+    fun dial(): Map<Int, Int> = _ui.value.gestures.filter { it.device == Dial.DEVICE && it.common == 1 }
+        .associate { it.gesture to it.action }
+
+    /** True once the buds reported a dial table we fully understand — the only time we will write to it. */
+    fun dialKnown(): Boolean = dial().keys.containsAll(Dial.GESTURES)
+
+    /**
+     * Sets the dial up as a reel remote: single = skip forward, double = skip back,
+     * triple = play/pause, turn = volume, hold = noise control (left alone if it already is).
+     * Runs only from the button in the app, and only if [dialKnown].
+     */
+    fun setDialForReels() {
+        if (!dialKnown()) return AppLog.d("dial setup skipped: the buds have not reported a dial table we understand")
+        val now = dial()
+        val want = buildList {
+            add(Dial.SINGLE to Dial.SKIP_FORWARD)
+            add(Dial.DOUBLE to Dial.SKIP_BACK)
+            add(Dial.TRIPLE to Dial.PLAY_PAUSE)
+            add(Dial.ROTATE to Dial.VOLUME)
+            if (now[Dial.HOLD] !in Dial.NOISE_CONTROL_ANY) add(Dial.HOLD to Dial.NOISE_CONTROL)
+        }.filter { (g, a) -> now[g] != a }
+        AppLog.d("dial setup: before=$now, writing=$want")
+        thread(name = "dial-setup") {
+            want.forEach { (g, a) -> send(cmd.setGesture(Dial.DEVICE, g, a)); Thread.sleep(250) }
+            send(cmd.getGestures())
+        }
+    }
 
     private fun connect(ctx: Context) {
         val adapter = ctx.getSystemService(BluetoothManager::class.java).adapter
@@ -181,7 +214,7 @@ object Buds {
             Cmd.SET_ACTIVATED -> {
                 // Queries sent before activation finishes can be dropped — resend on ACK.
                 AppLog.d("activated")
-                listOf(cmd.getBattery(), cmd.getAnc(), cmd.getEarphone(), cmd.getListeningMode()).forEach(::send)
+                listOf(cmd.getBattery(), cmd.getAnc(), cmd.getEarphone(), cmd.getListeningMode(), cmd.getGestures()).forEach(::send)
             }
             Cmd.SET_ANC -> { AppLog.d("ANC set ACK"); send(cmd.getAnc()) }
             Cmd.SET_LISTENING_MODE -> { AppLog.d("EQ set ACK"); send(cmd.getListeningMode()) }
@@ -204,6 +237,13 @@ object Buds {
                 AppLog.d("model ${modelFromSerial(serial)}")
             }
             Cmd.GET_LISTENING_MODE -> _ui.update { it.copy(listening = p.firstOrNull()?.let { b -> ListeningMode.fromWire(b.toInt()) }) }
+            Cmd.GET_GESTURES -> {
+                val g = parseGestures(p)
+                _ui.update { it.copy(gestures = g) }
+                AppLog.d("gestures raw=${p.hex()}")
+                AppLog.d("dial now: " + dial().entries.joinToString { (k, v) -> "$k=${Dial.actionName(v)}" })
+            }
+            Cmd.SET_GESTURES -> AppLog.d("gesture set ACK ${p.hex()}")
             Cmd.EVT_STATUS -> send(cmd.getEarphone())
             Cmd.GET_EARPHONE -> _ui.update { it.copy(wear = parseWear(p)) }
             else -> AppLog.d("rx ${"%04x".format(f.cmd)}: ${p.hex()}")

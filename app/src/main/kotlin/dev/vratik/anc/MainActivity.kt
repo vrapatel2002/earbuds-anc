@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vratik.anc.proto.AncMode
 import dev.vratik.anc.proto.Battery
+import dev.vratik.anc.proto.Dial
 import dev.vratik.anc.proto.ListeningMode
 import kotlinx.coroutines.launch
 
@@ -154,6 +155,7 @@ class MainActivity : ComponentActivity() {
     private fun ReelScrollCard() {
         val running by ReelScrollService.running.collectAsStateWithLifecycle()
         val active by ReelScrollService.active.collectAsStateWithLifecycle()
+        val buds by Buds.ui.collectAsStateWithLifecycle()
         var on by remember { mutableStateOf(ReelScrollService.enabled(this)) }
         var auto by remember { mutableStateOf(ReelScrollService.auto(this)) }
         Section("Reel scroll (case dial)") {
@@ -175,10 +177,22 @@ class MainActivity : ComponentActivity() {
             if (!running) OutlinedButton(onClick = {
                 startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }) { Text("Open accessibility settings") }
+            val dial = buds.gestures.filter { it.device == Dial.DEVICE && it.common == 1 }.associate { it.gesture to it.action }
+            val ready = Dial.GESTURES.all { it in dial }
+            fun set(g: Int) = dial[g]?.let { Dial.actionName(it) } ?: "?"
             Text(
-                "Dial setup (in Nothing X, then close it): rotate = Volume, single = Skip forward, double = Skip back, " +
-                    "triple = Play/pause, press and hold = Noise control.\n" +
-                    "Hold switches the dial between scroll and volume. While scrolling: turn or single = next, " +
+                if (!buds.connected) "Dial: connect the buds above to see and change what the dial does."
+                else if (!ready) "Dial: the buds have not reported their dial settings yet. Tap Refresh above."
+                else "Dial now: single = ${set(Dial.SINGLE)} · double = ${set(Dial.DOUBLE)} · triple = ${set(Dial.TRIPLE)} · " +
+                    "hold = ${set(Dial.HOLD)} · turn = ${set(Dial.ROTATE)}",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            val done = ready && dial[Dial.SINGLE] == Dial.SKIP_FORWARD && dial[Dial.DOUBLE] == Dial.SKIP_BACK &&
+                dial[Dial.TRIPLE] == Dial.PLAY_PAUSE && dial[Dial.ROTATE] == Dial.VOLUME && dial[Dial.HOLD] in Dial.NOISE_CONTROL_ANY
+            if (done) Text("Dial is set up for reel scroll.", style = MaterialTheme.typography.bodySmall)
+            else Button(enabled = ready, onClick = { Buds.setDialForReels() }) { Text("Set dial for reel scroll") }
+            Text(
+                "Hold the dial to switch it between scroll and volume. While scrolling: turn or single = next, " +
                     "double = previous, triple = like. The hold needs the buds connected in this app.",
                 style = MaterialTheme.typography.bodySmall,
             )
